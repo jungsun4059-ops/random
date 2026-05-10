@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>랜덤 팀 구성기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; }
+        .team-card { transition: all 0.3s ease; }
+        .team-card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-8 text-white text-center">
+            <h1 class="text-3xl font-extrabold mb-2 tracking-tight">
+                <i class="fas fa-users-cog mr-2"></i>랜덤 팀 구성기
+            </h1>
+            <p class="opacity-80">이름을 입력하고 버튼을 눌러 팀을 나눠보세요!</p>
+        </div>
+
+        <div class="p-8">
+            <div class="mb-6">
+                <label for="namesInput" class="block text-sm font-semibold text-slate-700 mb-2">
+                    참가자 명단 (쉼표나 줄바꿈으로 구분)
+                </label>
+                <textarea 
+                    id="namesInput" 
+                    rows="4" 
+                    class="w-full p-4 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all resize-none text-slate-600 mb-4"
+                    placeholder="홍길동, 김철수, 이영희, 박지민..."
+                ></textarea>
+
+                <label for="teamCount" class="block text-sm font-semibold text-slate-700 mb-2">
+                    나눌 팀의 개수
+                </label>
+                <input 
+                    type="number" 
+                    id="teamCount" 
+                    value="2" 
+                    min="2" 
+                    class="w-full p-3 border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition-all text-slate-600"
+                >
+            </div>
+
+            <button 
+                onclick="splitTeams()"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            >
+                <i class="fas fa-random"></i> 팀 나누기 시작!
+            </button>
+
+            <div id="resultArea" class="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+                <!-- Team cards will be dynamically generated here -->
+            </div>
+            
+            <div id="emptyMessage" class="mt-10 text-center text-slate-400 py-10 border-2 border-dashed border-slate-100 rounded-2xl">
+                <i class="fas fa-clipboard-list text-4xl mb-3 block"></i>
+                명단을 입력하면 결과가 여기에 표시됩니다.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function splitTeams() {
+            const input = document.getElementById('namesInput').value;
+            const teamCount = parseInt(document.getElementById('teamCount').value) || 2;
+            const resultArea = document.getElementById('resultArea');
+            const emptyMessage = document.getElementById('emptyMessage');
+
+            // 1. 이름 정제
+            const names = input.split(/[\n,]+/)
+                .map(name => name.trim())
+                .filter(name => name !== "");
+
+            if (names.length < teamCount) {
+                const message = `최소 ${teamCount}명 이상의 이름을 입력해주세요!`;
+                const errorBox = document.createElement('div');
+                errorBox.className = "fixed top-5 left-1/2 -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-full shadow-xl z-50 animate-bounce";
+                errorBox.innerText = message;
+                document.body.appendChild(errorBox);
+                setTimeout(() => errorBox.remove(), 3000);
+                return;
+            }
+
+            // 2. 무작위 섞기 (Fisher-Yates Shuffle)
+            for (let i = names.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [names[i], names[j]] = [names[j], names[i]];
+            }
+
+            // 3. 팀 나누기 로직 개선
+            const teams = Array.from({ length: teamCount }, () => []);
+            names.forEach((name, index) => {
+                teams[index % teamCount].push(name);
+            });
+
+            // 4. 결과 출력 (동적 생성)
+            const colors = [
+                { bg: 'bg-blue-50', border: 'border-blue-100', accent: 'bg-blue-500', text: 'text-blue-800', list: 'text-blue-900', icon: 'fa-shield-alt' },
+                { bg: 'bg-rose-50', border: 'border-rose-100', accent: 'bg-rose-500', text: 'text-rose-800', list: 'text-rose-900', icon: 'fa-fire' },
+                { bg: 'bg-emerald-50', border: 'border-emerald-100', accent: 'bg-emerald-500', text: 'text-emerald-800', list: 'text-emerald-900', icon: 'fa-leaf' },
+                { bg: 'bg-amber-50', border: 'border-amber-100', accent: 'bg-amber-500', text: 'text-amber-800', list: 'text-amber-900', icon: 'fa-crown' },
+                { bg: 'bg-purple-50', border: 'border-purple-100', accent: 'bg-purple-500', text: 'text-purple-800', list: 'text-purple-900', icon: 'fa-magic' },
+                { bg: 'bg-indigo-50', border: 'border-indigo-100', accent: 'bg-indigo-500', text: 'text-indigo-800', list: 'text-indigo-900', icon: 'fa-star' }
+            ];
+
+            resultArea.innerHTML = teams.map((team, i) => {
+                const color = colors[i % colors.length];
+                return `
+                    <div class="team-card ${color.bg} rounded-2xl p-6 border ${color.border} animate-fade-in">
+                        <div class="flex items-center gap-3 mb-4">
+                            <span class="${color.accent} text-white p-2 rounded-lg"><i class="fas ${color.icon}"></i></span>
+                            <h2 class="text-xl font-bold ${color.text}">${i + 1}팀</h2>
+                        </div>
+                        <ul class="space-y-2 ${color.list} font-medium">
+                            ${team.map((name, idx) => `
+                                <li class="flex items-center gap-2 bg-white/50 p-2 rounded-lg border border-white/20">
+                                    <span class="text-xs opacity-50">${idx + 1}</span>
+                                    ${name}
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }).join('');
+
+            // UI 전환
+            resultArea.classList.remove('hidden');
+            emptyMessage.classList.add('hidden');
+            
+            resultArea.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
